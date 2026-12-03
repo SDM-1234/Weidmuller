@@ -114,7 +114,7 @@ codeunit 50172 "Whse. Receipt Import Mgt."
                 ImportLine.Validate("Qty. to Receive", QuantityToReceive);
                 ImportLine.Validate("Vendor Invoice No.", CopyStr(GetValueAtCell(TempExcelBuffer, RowNo, VendorInvoiceColumn), 1, MaxStrLen(ImportLine."Vendor Invoice No.")));
                 ImportLine.Validate("BOE No.", BOENoText);
-                ImportLine."BOE Date" := BOEDate;
+                ImportLine.Validate("BOE Date", BOEDate);
                 if DescriptionColumn <> 0 then
                     ImportLine."Item Description" := CopyStr(GetValueAtCell(TempExcelBuffer, RowNo, DescriptionColumn), 1, MaxStrLen(ImportLine."Item Description"));
                 if UnitOfMeasureColumn <> 0 then
@@ -248,7 +248,7 @@ codeunit 50172 "Whse. Receipt Import Mgt."
                     Bin.Reset();
                     Bin.SetRange("Location Code", ImportLine."Location Code");
                     Bin.SetRange("Bin Code", ImportLine."Bin Code");
-                    Bin.SetRange("Item No.", ImportLine."Item No.");
+                    //Bin.SetRange("Item No.", ImportLine."Item No.");
                     if not Bin.FindFirst() then
                         ImportLine.Reason := BinNotAvailableErr;
                 end;
@@ -327,6 +327,7 @@ codeunit 50172 "Whse. Receipt Import Mgt."
         WarehouseReceiptHeader.Validate("Vendor Shipment No.", PurchaseHeader."Vendor Shipment No.");
         WarehouseReceiptHeader.Validate("Bill of Entry No.", PurchaseHeader."Bill of Entry No.");
         WarehouseReceiptHeader.Validate("Bill of Entry Date", PurchaseHeader."Bill of Entry Date");
+        WarehouseReceiptHeader."Packing List No." := ImportLine."Packing List No.";
         WarehouseReceiptHeader.Insert(true);
 
         WarehouseRequest.SetRange("Source Type", Database::"Purchase Line");
@@ -399,6 +400,7 @@ codeunit 50172 "Whse. Receipt Import Mgt."
             WarehouseReceiptHeader.Validate("Vendor Shipment No.", ImportLine."Vendor Invoice No.");
             WarehouseReceiptHeader.Validate("Bill of Entry No.", ImportLine."BOE No.");
             WarehouseReceiptHeader.Validate("Bill of Entry Date", ImportLine."BOE Date");
+            WarehouseReceiptHeader."Packing List No." := ImportLine."Packing List No.";
             WarehouseReceiptHeader.Modify(true);
 
             PurchaseHeader.Validate("Bill of Entry No.", ImportLine."BOE No.");

@@ -43,6 +43,14 @@ pageextension 50084 WarehouseReceipt extends "Warehouse Receipt"
                 ToolTip = 'Specifies the Bill of Entry date associated with the vendor invoice.';
             }
         }
+        addafter("Bill of Entry Date")
+        {
+            field("Packing List No."; Rec."Packing List No.")
+            {
+                ApplicationArea = All;
+                ToolTip = 'Specifies the packing list number for this warehouse receipt.';
+            }
+        }
         addafter(Control1900383207)
         {
             part("BinContent FactBox"; 50000)

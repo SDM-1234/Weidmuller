@@ -1,5 +1,6 @@
 namespace WM.WeidmullerDEV;
 
+using Microsoft.Foundation.Attachment;
 using Microsoft.Purchases.History;
 
 pageextension 50008 PostedPurchaseReceipt extends "Posted Purchase Receipt"
@@ -17,6 +18,17 @@ pageextension 50008 PostedPurchaseReceipt extends "Posted Purchase Receipt"
             {
                 ApplicationArea = All;
                 ToolTip = 'Specifies the Bill of Entry date for the posted receipt.';
+            }
+        }
+        addlast(FactBoxes)
+        {
+            part("Attached Documents List"; "Doc. Attachment List Factbox")
+            {
+                ApplicationArea = All;
+                Caption = 'Documents';
+                UpdatePropagation = Both;
+                SubPageLink = "Table ID" = const(Database::"Purch. Rcpt. Header"),
+                              "No." = field("No.");
             }
         }
     }

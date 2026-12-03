@@ -32,6 +32,17 @@ tableextension 50045 WarehouseReceiptHeader extends "Warehouse Receipt Header"
         {
             Caption = 'Bill of Entry Date';
             DataClassification = CustomerContent;
+
+            trigger OnValidate()
+            begin
+                if "Bill of Entry Date" > Today then
+                    Error(FutureBOEDateErr);
+            end;
+        }
+        field(50003; "Packing List No."; Text[250])
+        {
+            Caption = 'Packing List No.';
+            DataClassification = CustomerContent;
         }
     }
 
@@ -65,4 +76,5 @@ tableextension 50045 WarehouseReceiptHeader extends "Warehouse Receipt Header"
         Text029_Tok: Label 'Your EAN number is not valid. Its is more than 13.';
         Text030_Tok: Label 'Your EAN number is not valid. Its is less than 13.';
         Text031_Tok: Label 'Your EAN number is Already Existing.';
+        FutureBOEDateErr: Label 'BOE Date cannot be a future date.';
 }

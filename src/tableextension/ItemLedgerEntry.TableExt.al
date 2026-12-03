@@ -22,6 +22,11 @@ tableextension 50027 ItemLedgerEntry extends "Item Ledger Entry"
             Caption = 'Bill of Entry Date';
             DataClassification = CustomerContent;
         }
+        field(50003; "Packing List No."; Text[250])
+        {
+            Caption = 'Packing List No.';
+            DataClassification = CustomerContent;
+        }
     }
     keys
     {

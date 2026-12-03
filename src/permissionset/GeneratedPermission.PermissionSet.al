@@ -24,6 +24,7 @@ permissionset 50100 GeneratedPermission
         page "Industry Segments" = X,
         page "Sales Segments" = X,
         page "Auto Whse. Receipt Creation" = X,
+        page "Archived Whse. Receipt Imports" = X,
         report "9 Digit Item List" = X,
         report "Calculate Industry Segments" = X,
         report "Customer Applied Entries" = X,
