@@ -23,6 +23,27 @@ tableextension 50045 WarehouseReceiptHeader extends "Warehouse Receipt Header"
                     CheckIsValidEAN("EAN No.");
             end;
         }
+        field(50001; "Bill of Entry No."; Code[35])
+        {
+            Caption = 'Bill of Entry No.';
+            DataClassification = CustomerContent;
+        }
+        field(50002; "Bill of Entry Date"; Date)
+        {
+            Caption = 'Bill of Entry Date';
+            DataClassification = CustomerContent;
+
+            trigger OnValidate()
+            begin
+                if "Bill of Entry Date" > Today then
+                    Error(FutureBOEDateErr);
+            end;
+        }
+        field(50003; "Packing List No."; Text[250])
+        {
+            Caption = 'Packing List No.';
+            DataClassification = CustomerContent;
+        }
     }
 
     local procedure CheckIsValidEAN(L_EAN_No: Code[13])
@@ -55,5 +76,5 @@ tableextension 50045 WarehouseReceiptHeader extends "Warehouse Receipt Header"
         Text029_Tok: Label 'Your EAN number is not valid. Its is more than 13.';
         Text030_Tok: Label 'Your EAN number is not valid. Its is less than 13.';
         Text031_Tok: Label 'Your EAN number is Already Existing.';
+        FutureBOEDateErr: Label 'BOE Date cannot be a future date.';
 }
-
