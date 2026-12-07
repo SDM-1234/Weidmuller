@@ -10,6 +10,7 @@ page 50170 "Auto Whse. Receipt Creation"
     Caption = 'Auto Warehouse Receipt Creation';
     PageType = List;
     SourceTable = "Whse. Receipt Excel Import";
+    SourceTableView = where(Processed = const(false));
     UsageCategory = Tasks;
     DelayedInsert = true;
     DeleteAllowed = false;
