@@ -32,6 +32,11 @@ pageextension 50050 SalesReceivablesSetup extends "Sales & Receivables Setup"
                     ToolTip = 'Specifies the value of the Request Delivery Date Formula field.';
 
                 }
+                field("Override Std. Sale Price Calculation"; Rec."Override Std. Sale Price Calculation")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies whether Customer Price Group sales prices take precedence over All Customers sales prices.';
+                }
             }
         }
     }
