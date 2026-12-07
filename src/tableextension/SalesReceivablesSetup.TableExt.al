@@ -32,6 +32,12 @@ tableextension 50020 SalesReceivablesSetup extends "Sales & Receivables Setup"
             ToolTip = 'Specifies the formula to calculate the Request Delivery Date for sales order lines during the auto-reserve process.';
             DataClassification = ToBeClassified;
         }
+        field(50004; "Override Std. Sale Price Calculation"; Boolean)
+        {
+            Caption = 'Override Std. Sale Price Calculation';
+            ToolTip = 'Specifies whether Customer Price Group sales prices take precedence over All Customers sales prices.';
+            DataClassification = CustomerContent;
+        }
     }
 
     keys

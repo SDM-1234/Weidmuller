@@ -6,11 +6,14 @@ using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.GST.Sales;
+using Microsoft.Pricing.PriceList;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.Foundation.ExtendedText;
 using Microsoft.Foundation.Reporting;
 using Microsoft.Inventory.Availability;
 using Microsoft.Inventory.Item;
+using Microsoft.Pricing.Calculation;
+using Microsoft.Pricing.Source;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
@@ -21,6 +24,7 @@ using Microsoft.Utilities;
 using Microsoft.Warehouse.Document;
 using Microsoft.Warehouse.History;
 using System.Automation;
+using WM.WeidmullerDEV.SalesPricing;
 
 codeunit 50100 SalesSubscriber
 {
@@ -410,18 +414,27 @@ codeunit 50100 SalesSubscriber
             Error('The quote %1 date has been exceeded. You cannot convert an expired quote to an order.', SalesHeader."No.");
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Price Calculation - V16", 'OnAfterIsBetterLine', '', false, false)]
+    local procedure "Price Calculation - V16_OnAfterIsBetterLine"(PriceListLine: Record "Price List Line"; AmountType: Enum "Price Amount Type"; BestPriceListLine: Record "Price List Line"; var Result: Boolean)
+    var
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        PriceCalcMgt: Codeunit "Price Calculation Mgt";
+    begin
+        // Only apply custom logic to Sales prices (not discounts or purchase prices)
+        if AmountType = AmountType::Discount then
+            exit;
 
+        if PriceListLine."Price Type" <> PriceListLine."Price Type"::Sale then
+            exit;
 
+        SalesReceivablesSetup.Get();
+        if not SalesReceivablesSetup."Override Std. Sale Price Calculation" then
+            exit;
 
-
-
-
-
-
-
-
-
-
-
-
+        // Use our custom price comparison logic for sales prices
+        Result := PriceCalcMgt.IsBetterPriceWithSourcePriority(
+            PriceListLine,
+            PriceListLine."Unit Price",
+            BestPriceListLine);
+    end;
 }
