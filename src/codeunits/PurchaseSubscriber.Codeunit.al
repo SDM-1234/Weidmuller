@@ -1,11 +1,13 @@
 namespace WM.WeidmullerDEV;
 
+using Microsoft.Foundation.Attachment;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Posting;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Posting;
+using Microsoft.Inventory.Tracking;
 using Microsoft.Warehouse.Document;
 using Microsoft.Warehouse.History;
 using Microsoft.Warehouse.Request;
@@ -13,11 +15,19 @@ using System.Automation;
     
 codeunit 50005 "Purchase Subscriber"
 {
+    SingleInstance = true;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnInsertReceiptLineOnBeforeCreatePostedRcptLine, '', false, false)]
     local procedure "Purch.-Post_OnInsertReceiptLineOnBeforeCreatePostedRcptLine"(var PurchRcptLine: Record "Purch. Rcpt. Line"; var WarehouseReceiptLine: Record "Warehouse Receipt Line"; PostedWhseReceiptHeader: Record "Posted Whse. Receipt Header")
     begin
         PurchRcptLine.Weight := WarehouseReceiptLine.Weight;
         PurchRcptLine."Total No of Boxes" := WarehouseReceiptLine."Total No of Boxes";
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnBeforePostItemJnlLine, '', false, false)]
+    local procedure "Purch.-Post_OnBeforePostItemJnlLine"(PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; var QtyToBeReceived: Decimal; var QtyToBeReceivedBase: Decimal; var QtyToBeInvoiced: Decimal; var QtyToBeInvoicedBase: Decimal; var ItemLedgShptEntryNo: Integer; var ItemChargeNo: Code[20]; var TrackingSpecification: Record "Tracking Specification"; CommitIsSupressed: Boolean; var IsHandled: Boolean; var ItemJnlPostLine: Codeunit "Item Jnl.-Post Line"; var Result: Integer; var WarehouseReceiptHeader: Record "Warehouse Receipt Header")
+    begin
+        PackingListNo := WarehouseReceiptHeader."Packing List No.";
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Approvals Mgmt.", OnAfterCheckPurchaseApprovalPossible, '', false, false)]
@@ -89,12 +99,48 @@ codeunit 50005 "Purchase Subscriber"
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnAfterPurchRcptHeaderInsert, '', false, false)]
     local procedure "Purch.-Post_OnAfterPurchRcptHeaderInsert"(var PurchRcptHeader: Record "Purch. Rcpt. Header"; var PurchaseHeader: Record "Purchase Header"; CommitIsSupressed: Boolean; PreviewMode: Boolean)
+    var
+        DocumentAttachmentMgt: Codeunit "Document Attachment Mgmt";
+        FromRecordRef: RecordRef;
+        ToRecordRef: RecordRef;
     begin
         if PurchRcptHeader."Vendor Shipment No." = '' then
             PurchRcptHeader."Vendor Shipment No." := PurchaseHeader."Vendor Shipment No.";
         PurchRcptHeader."Bill of Entry No." := PurchaseHeader."Bill of Entry No.";
         PurchRcptHeader."Bill of Entry Date" := PurchaseHeader."Bill of Entry Date";
         PurchRcptHeader.Modify(true);
+
+        if PreviewMode then
+            exit;
+
+        FromRecordRef.GetTable(PurchaseHeader);
+        ToRecordRef.GetTable(PurchRcptHeader);
+        DocumentAttachmentMgt.CopyAttachmentsForPostedDocs(FromRecordRef, ToRecordRef);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnAfterInsertReceiptHeader, '', false, false)]
+    local procedure "Purch.-Post_OnAfterInsertReceiptHeader"(var PurchHeader: Record "Purchase Header"; var PurchRcptHeader: Record "Purch. Rcpt. Header"; var TempWhseRcptHeader: Record "Warehouse Receipt Header" temporary; WhseReceive: Boolean; CommitIsSuppressed: Boolean)
+    var
+        FromDocumentAttachment: Record "Document Attachment";
+        ToDocumentAttachment: Record "Document Attachment";
+    begin
+        if not WhseReceive then
+            exit;
+        if TempWhseRcptHeader."No." = '' then
+            exit;
+
+        FromDocumentAttachment.SetRange("Table ID", Database::"Warehouse Receipt Header");
+        FromDocumentAttachment.SetRange("No.", TempWhseRcptHeader."No.");
+        if not FromDocumentAttachment.FindSet() then
+            exit;
+
+        repeat
+            ToDocumentAttachment.Init();
+            ToDocumentAttachment.TransferFields(FromDocumentAttachment);
+            ToDocumentAttachment.Validate("Table ID", Database::"Purch. Rcpt. Header");
+            ToDocumentAttachment.Validate("No.", PurchRcptHeader."No.");
+            ToDocumentAttachment.Insert(true);
+        until FromDocumentAttachment.Next() = 0;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", OnBeforeInsertItemLedgEntry, '', false, false)]
@@ -108,10 +154,12 @@ codeunit 50005 "Purchase Subscriber"
         ItemLedgerEntry."External Document No." := PurchRcptHeader."Vendor Shipment No.";
         ItemLedgerEntry."Bill of Entry No." := PurchRcptHeader."Bill of Entry No.";
         ItemLedgerEntry."Bill of Entry Date" := PurchRcptHeader."Bill of Entry Date";
+        ItemLedgerEntry."Packing List No." := PackingListNo;
     end;
 
     var
         MixedReceiptDetailsErr: Label 'The selected posted receipts have different vendor shipment or Bill of Entry details. Add receipts with matching details to the invoice separately.';
+        PackingListNo: Text[250];
 
 
 

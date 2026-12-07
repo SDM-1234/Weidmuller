@@ -26,6 +26,11 @@ pageextension 50046 ItemLedgerEntries extends "Item Ledger Entries"
                 ApplicationArea = All;
                 ToolTip = 'Specifies the Bill of Entry date for this item ledger entry.';
             }
+            field("Packing List No."; Rec."Packing List No.")
+            {
+                ApplicationArea = All;
+                ToolTip = 'Specifies the packing list number for this item ledger entry.';
+            }
         }
     }
 }

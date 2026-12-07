@@ -2,6 +2,7 @@ namespace WM.WeidmullerDEV;
 
 using Microsoft.Foundation.Attachment;
 using Microsoft.Inventory.Item;
+using Microsoft.Purchases.History;
 using Microsoft.Warehouse.Document;
 using Microsoft.Warehouse.History;
 using Microsoft.Warehouse.Request;
@@ -57,6 +58,36 @@ codeunit 50009 "Warehouse Subscriber"
         WarehouseReceiptHeader.TESTFIELD("Vendor Shipment No.");
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Whse.-Post Receipt", OnAfterPostedWhseRcptHeaderInsert, '', false, false)]
+    local procedure "Whse.-Post Receipt_OnAfterPostedWhseRcptHeaderInsert"(var PostedWhseReceiptHeader: Record "Posted Whse. Receipt Header"; WarehouseReceiptHeader: Record "Warehouse Receipt Header")
+    var
+    begin
+        CopyAttachmentsToRecord(
+            Database::"Warehouse Receipt Header",
+            WarehouseReceiptHeader."No.",
+            Database::"Posted Whse. Receipt Header",
+            PostedWhseReceiptHeader."No.");
+    end;
+
+    local procedure CopyAttachmentsToRecord(FromTableID: Integer; FromNo: Code[20]; ToTableID: Integer; ToNo: Code[20])
+    var
+        FromDocumentAttachment: Record "Document Attachment";
+        ToDocumentAttachment: Record "Document Attachment";
+    begin
+        FromDocumentAttachment.SetRange("Table ID", FromTableID);
+        FromDocumentAttachment.SetRange("No.", FromNo);
+        if not FromDocumentAttachment.FindSet() then
+            exit;
+
+        repeat
+            ToDocumentAttachment.Init();
+            ToDocumentAttachment.TransferFields(FromDocumentAttachment);
+            ToDocumentAttachment.Validate("Table ID", ToTableID);
+            ToDocumentAttachment.Validate("No.", ToNo);
+            ToDocumentAttachment.Insert(true);
+        until FromDocumentAttachment.Next() = 0;
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Whse.-Post Shipment", OnBeforePostedWhseShptHeaderInsert, '', false, false)]
     local procedure "Whse.-Post Shipment_OnBeforePostedWhseShptHeaderInsert"(var PostedWhseShipmentHeader: Record "Posted Whse. Shipment Header"; WarehouseShipmentHeader: Record "Warehouse Shipment Header")
     begin
@@ -70,9 +101,23 @@ codeunit 50009 "Warehouse Subscriber"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Document Attachment Mgmt", OnAfterGetRefTable, '', false, false)]
     local procedure "Document Attachment Mgmt_OnAfterGetRefTable"(var RecRef: RecordRef; DocumentAttachment: Record "Document Attachment")
     var
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        PostedWhseReceiptHeader: Record "Posted Whse. Receipt Header";
         WhseRecptHdr: Record "Warehouse Receipt Header";
     begin
         case DocumentAttachment."Table ID" of
+            Database::"Purch. Rcpt. Header":
+                begin
+                    RecRef.Open(Database::"Purch. Rcpt. Header");
+                    if PurchRcptHeader.Get(DocumentAttachment."No.") then
+                        RecRef.GetTable(PurchRcptHeader);
+                end;
+            Database::"Posted Whse. Receipt Header":
+                begin
+                    RecRef.Open(Database::"Posted Whse. Receipt Header");
+                    if PostedWhseReceiptHeader.Get(DocumentAttachment."No.") then
+                        RecRef.GetTable(PostedWhseReceiptHeader);
+                end;
             Database::"Warehouse Receipt Header":
                 begin
                     RecRef.Open(Database::"Warehouse Receipt Header");
@@ -86,6 +131,8 @@ codeunit 50009 "Warehouse Subscriber"
     local procedure "Document Attachment Mgmt_OnAfterTableHasNumberFieldPrimaryKey"(TableNo: Integer; var Result: Boolean; var FieldNo: Integer)
     begin
         case TableNo of
+            Database::"Purch. Rcpt. Header",
+            Database::"Posted Whse. Receipt Header",
             Database::"Warehouse Receipt Header":
                 begin
                     FieldNo := 1;

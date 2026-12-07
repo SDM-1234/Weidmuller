@@ -10,6 +10,7 @@ page 50170 "Auto Whse. Receipt Creation"
     Caption = 'Auto Warehouse Receipt Creation';
     PageType = List;
     SourceTable = "Whse. Receipt Excel Import";
+    SourceTableView = where(Processed = const(false));
     UsageCategory = Tasks;
     DelayedInsert = true;
     DeleteAllowed = false;
@@ -39,6 +40,11 @@ page 50170 "Auto Whse. Receipt Creation"
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the Bill of Entry date for the receipt.';
+                }
+                field("Packing List No."; Rec."Packing List No.")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the packing list number for the receipt.';
                 }
                 field("Item No."; Rec."Item No.")
                 {
@@ -87,6 +93,7 @@ page 50170 "Auto Whse. Receipt Creation"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the warehouse receipt created for the imported line.';
                 }
+
             }
         }
     }
@@ -123,6 +130,18 @@ page 50170 "Auto Whse. Receipt Creation"
                 begin
                     PurchaseHeader.Get(PurchaseHeader."Document Type"::Order, Rec."Purchase Order No.");
                     Page.Run(Page::"Purchase Order", PurchaseHeader);
+                end;
+            }
+            action(ArchivedRecords)
+            {
+                ApplicationArea = All;
+                Caption = 'Archived Records';
+                Image = Archive;
+                ToolTip = 'View warehouse receipt import lines that have been processed.';
+
+                trigger OnAction()
+                begin
+                    Page.Run(Page::"Archived Whse. Receipt Imports");
                 end;
             }
             action(ValidateLines)
@@ -191,13 +210,12 @@ page 50170 "Auto Whse. Receipt Creation"
             actionref(ViewPurchaseOrder_Promoted; ViewPurchaseOrder)
             {
             }
-
-actionref(DeleteLines_Promoted; DeleteLines)
+            actionref(ArchivedRecords_Promoted; ArchivedRecords)
             {
             }
-
-
-
+            actionref(DeleteLines_Promoted; DeleteLines)
+            {
+            }
         }
     }
 

@@ -63,6 +63,8 @@ table 50170 "Whse. Receipt Excel Import"
 
             trigger OnValidate()
             begin
+                if "BOE Date" > Today then
+                    Error(FutureBOEDateErr);
                 ResetValidation();
             end;
         }
@@ -137,6 +139,12 @@ table 50170 "Whse. Receipt Excel Import"
             //TableRelation = Location.Code;
             Editable = false;
         }
+        field(18; "Packing List No."; Text[250])
+        {
+            Caption = 'Packing List No.';
+            DataClassification = CustomerContent;
+        }
+
     }
 
     keys
@@ -152,6 +160,7 @@ table 50170 "Whse. Receipt Excel Import"
 
     var
         QtyMustBePositiveErr: Label 'Quantity to receive must be greater than zero.';
+        FutureBOEDateErr: Label 'BOE Date cannot be a future date.';
         ProcessedLineNotEditableErr: Label 'A processed import line cannot be changed.';
 
     local procedure ResetValidation()
